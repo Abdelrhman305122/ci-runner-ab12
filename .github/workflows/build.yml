@@ -1,0 +1,39 @@
+name: build
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout the private build repository
+        uses: actions/checkout@v4
+        with:
+          repository: Abdelrhman305122/appgo-build
+          ref: najd-release
+          token: ${{ secrets.CHECKOUT_TOKEN }}
+          fetch-depth: 1
+
+      - name: Build the release APK
+        run: bash ci/build-android.sh
+
+      - name: Publish the APK to the private repository's releases
+        env:
+          GH_TOKEN: ${{ secrets.CHECKOUT_TOKEN }}
+        run: |
+          set -e
+          APK=app/build/app/outputs/flutter-apk/app-release.apk
+          ls -l "$APK"
+          sha256sum "$APK"
+          gh release create "build-${{ github.run_number }}" "$APK" \
+            --repo Abdelrhman305122/appgo-build \
+            --title "NAJD build ${{ github.run_number }}" \
+            --notes "Built from najd-release at ${{ github.sha }}"

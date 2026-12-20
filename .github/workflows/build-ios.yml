@@ -1,0 +1,46 @@
+name: build-ios
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ios
+  cancel-in-progress: false
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout the private build repository
+        uses: actions/checkout@v4
+        with:
+          repository: Abdelrhman305122/appgo-build
+          ref: ios-1.11
+          token: ${{ secrets.CHECKOUT_TOKEN }}
+          fetch-depth: 1
+
+      - name: Flutter 3.44.0
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+          cache: true
+
+      - name: Build the unsigned IPA
+        run: bash ci/build-ios.sh
+
+      - name: Publish the IPA to the private repository's releases
+        env:
+          GH_TOKEN: ${{ secrets.CHECKOUT_TOKEN }}
+        run: |
+          set -e
+          IPA=/tmp/ipa/NAJD-unsigned.ipa
+          ls -l "$IPA"
+          shasum -a 256 "$IPA"
+          gh release create "ios-${{ github.run_number }}" "$IPA" \
+            --repo Abdelrhman305122/appgo-build \
+            --title "NAJD iOS build ${{ github.run_number }}" \
+            --notes "Unsigned iOS build from branch ios-1.11, the same app source as Android build-5, version 1.11.0."

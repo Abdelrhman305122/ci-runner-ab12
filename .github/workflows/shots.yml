@@ -27,6 +27,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: The SDK's icon font (a widget test has none of its own)
+        run: flutter precache --universal || flutter precache || true
+
       - name: Assemble the app (bundles, modules, overlay)
         run: bash ci/assemble.sh
 

@@ -1,5 +1,5 @@
 name: shots
-# Draws the agency's inner pages in the app's own theme, light and dark, and keeps the pictures as an artifact.
+# Draws the app's own screens (the agency's inner pages, and the room) and keeps the pictures as an artifact.
 # It builds nothing and publishes nothing: it only renders the widgets the APK carries, so a person can look at them.
 on:
   workflow_dispatch:
@@ -44,10 +44,23 @@ jobs:
           WALK_SHOTS=/tmp/shots flutter test test/features/agency/agency_screens_shots_test.dart -r expanded || true
           ls -l /tmp/shots || true
 
+      # The room, rendered from the app's own widgets: the room screen with the ground 1.18.1 gave it,
+      # the real room shots and the home grid. A live room needs no separate shot in this build: no
+      # installed module registers the live.route stream route, so RoomRoutes.stageRoute(true) falls
+      # back to /room_screen and the same screen covers a broadcast room.
+      - name: Draw the room screens
+        working-directory: app
+        run: |
+          mkdir -p /tmp/shots
+          WALK_SHOTS=/tmp/shots flutter test test/features/room/najd_room_shot_test.dart -r expanded || true
+          WALK_SHOTS=/tmp/shots flutter test test/features/room/najd_room_real_shots_test.dart -r expanded || true
+          WALK_SHOTS=/tmp/shots flutter test test/features/room/najd_home_shot_test.dart -r expanded || true
+          ls -l /tmp/shots || true
+
       - name: Upload the pictures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: agency-shots
+          name: app-shots
           path: /tmp/shots/*.png
           if-no-files-found: warn

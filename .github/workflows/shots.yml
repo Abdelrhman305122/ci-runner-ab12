@@ -53,7 +53,11 @@ jobs:
         run: |
           mkdir -p /tmp/shots
           WALK_SHOTS=/tmp/shots flutter test test/features/room/najd_room_shot_test.dart -r expanded || true
-          WALK_SHOTS=/tmp/shots flutter test test/features/room/najd_room_real_shots_test.dart -r expanded || true
+          # This one compares against golden files the bundle does not ship, so it can only pass with
+          # --update-goldens: that run writes the pictures instead of comparing them. They land beside the
+          # test, not in /tmp/shots, so they are copied over afterwards.
+          WALK_SHOTS=/tmp/shots flutter test --update-goldens test/features/room/najd_room_real_shots_test.dart -r expanded || true
+          cp test/features/room/najd_room_*.png /tmp/shots/ 2>/dev/null || true
           WALK_SHOTS=/tmp/shots flutter test test/features/room/najd_home_shot_test.dart -r expanded || true
           ls -l /tmp/shots || true
 
